@@ -3,12 +3,11 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    flake-parts.url = "github:hercules-ci/flake-parts";
-    systems.url = "github:nix-systems/default";
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
     };
+    systems.url = "github:nix-systems/default";
   };
 
   outputs =
@@ -17,25 +16,20 @@
       systems = import inputs.systems;
 
       imports = [
-        inputs.treefmt-nix.flakeModule
+        inputs.flake-parts.flakeModules.partitions
       ];
 
-      perSystem =
-        { pkgs, ... }:
-        {
-          treefmt = {
-            projectRootFile = "flake.nix";
-            programs.nixfmt.enable = true;
-          };
+      partitionedAttrs = {
+        checks = "dev";
+        devShells = "dev";
+        formatter = "dev";
+      };
 
-          devShells.default = pkgs.mkShellNoCC {
-            packages = with pkgs; [
-              curl
-              file
-              imagemagick
-              libwebp
-            ];
-          };
+      partitions.dev = {
+        extraInputsFlake = ./dev;
+        module = {
+          imports = [ ./dev/flake-module.nix ];
         };
+      };
     };
 }
